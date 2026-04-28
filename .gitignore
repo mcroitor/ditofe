@@ -1,0 +1,10 @@
+# binary
+*.exe
+*.dll
+*.so
+*.a
+# intermediate build files
+*.o
+*.obj
+# models
+models/*.json
