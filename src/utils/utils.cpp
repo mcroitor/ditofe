@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <fstream>
+#include <iostream>
 
 using Ditofe::Image;
 
@@ -100,14 +102,50 @@ std::vector<int> parseCsvInt(const std::string& value, const std::string& option
     return result;
 }
 
+std::vector<float> parseCsvFloat(const std::string& value, const std::string& optionName) {
+    std::vector<float> result;
+    std::string token;
+
+    for (size_t i = 0, start = 0; i <= value.size(); ++i) {
+        if (i == value.size() || value[i] == ',') {
+            token = trim(value.substr(start, i - start));
+            start = i + 1;
+
+            if (token.empty()) {
+                continue;
+            }
+
+            for (char c : token) {
+                if (!std::isdigit(static_cast<unsigned char>(c)) && c != '.' && c != '-') {
+                    throw std::invalid_argument(
+                        "Option --" + optionName + " must be a comma-separated list of floats.");
+                }
+            }
+
+            const int parsed = std::stoi(token);
+            if (parsed <= 0) {
+                throw std::invalid_argument(
+                    "Option --" + optionName + " must contain values greater than zero.");
+            }
+
+            result.push_back(parsed);
+        }
+    }
+
+    if (result.empty()) {
+        throw std::invalid_argument("Option --" + optionName + " cannot be empty.");
+    }
+
+    return result;
+}
+
 std::vector<Image> extractBoardCells(const fs::path& imagePath,
     const BoardCellExtractionOptions& options) {
 
     Image boardImage = Image::Load(imagePath.string());
-    boardImage = boardImage.Grayscale();
 
     if(options.toBlackWhite) {
-        auto threshold = calculateThreshold(boardImage);
+        auto threshold = calculateThreshold(boardImage, options.blackLevel);
         boardImage = boardImage.ToBlackWhite(threshold);
     }
 
@@ -117,7 +155,7 @@ std::vector<Image> extractBoardCells(const fs::path& imagePath,
 
     if (options.applyTrim) {
         boardImage = boardImage.Trim(Image::PIXEL_WHITE, 3, 3);
-        boardImage = boardImage.Trim(Image::PIXEL_BLACK, 0, 0);
+        boardImage = boardImage.Trim(Image::PIXEL_BLACK, 1, 1);
         boardImage = boardImage.Trim(Image::PIXEL_WHITE, 0, 0);
         boardImage = boardImage.Trim(Image::PIXEL_BLACK, 0, 0);
     }
@@ -377,17 +415,23 @@ std::optional<AnnotationInfo> findBoardAnnotation(const fs::path& imagePath)
     return std::nullopt;
 }
 
-int calculateThreshold(const Ditofe::Image& cell) {
-    int maxPixelColor = 0;
+int calculateThreshold(const Ditofe::Image& cell, float blackLevel) {
+    int minPixelColor = 0xFF;
+    int maxPixelColor = 0x00;
 
     for (int y = 0; y < cell.GetHeight(); ++y) {
         for (int x = 0; x < cell.GetWidth(); ++x) {
             const int pixelColor = cell.GetPixel(x, y);
+            if (pixelColor < minPixelColor) {
+                minPixelColor = pixelColor;
+            }
             if (pixelColor > maxPixelColor) {
                 maxPixelColor = pixelColor;
             }
         }
     }
 
-    return maxPixelColor/2;
+    const int range = maxPixelColor - minPixelColor;
+    const int threshold = minPixelColor + static_cast<int>(range * blackLevel);
+    return threshold;
 }

@@ -458,10 +458,6 @@ namespace Ditofe {
         return cropped;
     }
 
-    Image Image::Grayscale() const {
-        return Clone();
-    }
-
     Image Image::ToBlackWhite(int threshold) const {
         Image bw = Clone();
         for (size_t i = 0; i < bw._data.size(); ++i) {
@@ -696,7 +692,7 @@ namespace Ditofe {
     Image Image::_prepareForDeskewEstimation() const {
         const int maxSide = 256;
         if (_width <= maxSide && _height <= maxSide) {
-            return Grayscale();
+            return Clone();
         }
 
         if (_width >= _height) {

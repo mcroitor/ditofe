@@ -8,3 +8,8 @@
 *.obj
 # models
 models/*.json
+# some directories
+/build/
+/Release/
+/bin/
+/obj/

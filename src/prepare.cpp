@@ -20,6 +20,7 @@ int main(int argc, char** argv)
 		{"deskew",        {std::nullopt, "deskew",    "Apply AutoDeskew before splitting (1|0)", false, "0"}},
 		{"trim",          {std::nullopt, "trim",      "Apply trim pipeline before splitting (1|0)", false, "1"}},
 		{"blackWhite",    {std::nullopt, "bw","Convert image to black and white before splitting (1|0)", false, "1"}},
+		{"blackLevel",    {std::nullopt, "black","Black level threshold for binarization (0.0-1.0)", false, "0.5"}},
 		{"help",          {"?", "help",      "Show this help message",                     false, std::nullopt}},
 		});
 
@@ -45,6 +46,12 @@ int main(int argc, char** argv)
 	const bool deskew = parseBoolOption(Arguments::GetValue("deskew").value_or("0"), "deskew");
 	const bool trim = parseBoolOption(Arguments::GetValue("trim").value_or("0"), "trim");
 	const bool blackWhite = parseBoolOption(Arguments::GetValue("blackWhite").value_or("1"), "blackWhite");
+	const float blackLevel = std::min(
+		std::max(0.0f, 
+			std::stof(
+				Arguments::GetValue("blackLevel").value_or("0.5")
+			)
+		), 1.0f);
 
 	std::cout << "Starting dataset preparation with the following options:" << std::endl;
 	std::cout << "  Input directory: " << inputDir << std::endl;
@@ -54,6 +61,7 @@ int main(int argc, char** argv)
 	std::cout << "  Apply AutoDeskew: " << deskew << std::endl;
 	std::cout << "  Apply trim pipeline: " << trim << std::endl;
 	std::cout << "  Convert to black and white: " << blackWhite << std::endl;
+	std::cout << "  Black level: " << blackLevel << std::endl;
 
 	auto structure = createDatasetDirectory(outputDir, clean);
 
@@ -79,6 +87,7 @@ int main(int argc, char** argv)
 		.applyDeskew = deskew,
 		.applyTrim = trim,
 		.toBlackWhite = blackWhite,
+		.blackLevel = blackLevel,
 	};
 
 	for (const auto& imagePath : imageFiles) {

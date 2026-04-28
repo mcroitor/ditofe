@@ -78,13 +78,23 @@ bool parseBoolOption(const std::string& rawValue, const std::string& optionName)
 std::vector<int> parseCsvInt(const std::string& value, const std::string& optionName);
 
 /**
+ * @brief Parses a comma-separated list of floats.
+ * @param value Source string, for example "0.5,1.0".
+ * @param optionName Option name used in error messages.
+ * @return Parsed float list.
+ * @throws std::invalid_argument on invalid tokens or empty output list.
+ */
+std::vector<float> parseCsvFloat(const std::string& value, const std::string& optionName);
+
+/**
  * @brief Options controlling board preprocessing and 8x8 cell extraction.
  */
 struct BoardCellExtractionOptions {
     int  outputCellSize = 64;             ///< Final cell size after preprocessing.
     bool applyDeskew = false;             ///< Apply AutoDeskew before splitting.
     bool applyTrim = true;                ///< Apply white/black trim pipeline.
-    bool toBlackWhite = true;             ///< Convert cells to black and white after preprocessing.
+    bool toBlackWhite = true;             ///< Convert to black and white before splitting.
+    float blackLevel = 0.5f;             ///< Black level threshold for binarization.
 };
 
 /**
@@ -163,6 +173,6 @@ struct AnnotationInfo {
 
 std::optional<AnnotationInfo> findBoardAnnotation(const fs::path& imagePath);
 
-int calculateThreshold(const Ditofe::Image& cell);
+int calculateThreshold(const Ditofe::Image& cell, float blackLevel);
 
 #endif // _UTILS_HPP
